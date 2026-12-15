@@ -86,3 +86,46 @@ def test_secrets_from_files(tmp_path, monkeypatch):
     assert s.secret_key == GOOD_KEY
     assert s.db_url == "postgresql+psycopg://app_rw:p%40ss%2Fword@db:5432/campus"
     assert s.db_engine == "postgresql"
+
+
+def test_password_policy_16_no_symbol():
+    """Variant policy: min length 16, symbol NOT required."""
+    assert check_password("Correct7HorseBattery", min_length=16, require_symbol=False)["ok"] is True
+    short = check_password("Correct7Horse12", min_length=16, require_symbol=False)  # 15 chars
+    assert short["ok"] is False and short["rules"]["min_length"] is False
+    assert "has_symbol" not in check_password("Correct7HorseBattery", min_length=16, require_symbol=False)["rules"]
+    assert check_password("Correct7HorseBattery", min_length=16, require_symbol=True)["ok"] is False
+
+
+def test_password_endpoint_uses_variant_policy(client):
+    ok = client.post("/api/admin/check-password", json={"password": "Correct7HorseBattery"}).json()
+    assert ok["ok"] is True and ok["min_length"] == 16 and ok["require_symbol"] is False
+    bad = client.post("/api/admin/check-password", json={"password": "Correct7Horse12"}).json()
+    assert bad["ok"] is False
+
+
+def test_generated_passwords_meet_policy():
+    """CI gate: any password we generate for DB users must satisfy the policy."""
+    import secrets
+
+    alphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    for _ in range(50):
+        pw = "".join(secrets.choice(alphabet) for _ in range(24)) + "aA1"
+        assert check_password(pw, min_length=16, require_symbol=False)["ok"] is True
+
+
+def test_s3_presigned_url_is_short_lived(monkeypatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+    from app.storage import S3Storage
+
+    url = S3Storage("ci-darkhan-kunanbai-5372-files").presigned_url("1/a.txt", "a.txt", 300)
+    assert "X-Amz-Expires=300" in url and "ci-darkhan-kunanbai-5372-files" in url
+
+
+def test_default_download_for_local_storage(client):
+    item = client.post("/api/items", json={"title": "How do I roll back?"}).json()
+    client.post(f"/api/items/{item['id']}/attachment", files={"file": ("a.txt", b"hello", "text/plain")})
+    r = client.get(f"/api/items/{item['id']}/attachment", follow_redirects=False)
+    assert r.status_code == 200 and r.content == b"hello"

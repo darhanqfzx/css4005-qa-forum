@@ -21,6 +21,9 @@ class LocalStorage:
     def get(self, key: str) -> bytes:
         return (self.root / key).read_bytes()
 
+    def presigned_url(self, key: str, filename: str, expires: int) -> str | None:
+        return None  # local files are served by the app itself
+
     def check(self) -> bool:
         return self.root.is_dir()
 
@@ -37,6 +40,18 @@ class S3Storage:
 
     def get(self, key: str) -> bytes:
         return self.client.get_object(Bucket=self.bucket, Key=key)["Body"].read()
+
+    def presigned_url(self, key: str, filename: str, expires: int) -> str | None:
+        """Short-lived download link signed with the instance role; the object is never proxied."""
+        return self.client.generate_presigned_url(
+            "get_object",
+            Params={
+                "Bucket": self.bucket,
+                "Key": key,
+                "ResponseContentDisposition": f'attachment; filename="{filename}"',
+            },
+            ExpiresIn=expires,
+        )
 
     def check(self) -> bool:
         try:
@@ -57,6 +72,9 @@ class GCSStorage:
 
     def get(self, key: str) -> bytes:
         return self.bucket.blob(key).download_as_bytes()
+
+    def presigned_url(self, key: str, filename: str, expires: int) -> str | None:
+        return None  # not used in the AWS track; falls back to proxying the object
 
     def check(self) -> bool:
         try:
