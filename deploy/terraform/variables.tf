@@ -153,3 +153,9 @@ variable "enable_alb" {
   type        = bool
   default     = true
 }
+
+variable "alarm_email" {
+  description = "E-mail for alarm notifications. Set in the real terraform.tfvars, never commit it."
+  type        = string
+  default     = ""
+}
