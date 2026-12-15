@@ -1,0 +1,53 @@
+module "network" {
+  source = "./modules/network"
+
+  prefix              = var.prefix
+  vpc_cidr            = var.vpc_cidr
+  public_subnet_cidrs = var.public_subnet_cidrs
+  app_subnet_cidrs    = var.app_subnet_cidrs
+  db_subnet_cidrs     = var.db_subnet_cidrs
+  enable_nat          = var.enable_nat
+}
+
+module "cluster" {
+  source = "./modules/cluster"
+
+  prefix                = var.prefix
+  app_subnet_ids        = module.network.app_subnet_ids
+  app_security_group_id = module.network.app_security_group_id
+  hpa_cpu_target        = var.hpa_cpu_target
+}
+
+module "database" {
+  source = "./modules/database"
+
+  prefix                  = var.prefix
+  db_subnet_ids           = module.network.db_subnet_ids
+  db_security_group_id    = module.network.db_security_group_id
+  backup_retention_days   = var.backup_retention_days
+  rpo_minutes             = var.rpo_minutes
+  rto_minutes             = var.rto_minutes
+  password_min_length     = var.password_min_length
+  password_require_symbol = var.password_require_symbol
+}
+
+module "storage" {
+  source = "./modules/storage"
+
+  prefix                = var.prefix
+  backup_retention_days = var.backup_retention_days
+}
+
+module "iam" {
+  source = "./modules/iam"
+
+  prefix = var.prefix
+}
+
+module "monitoring" {
+  source = "./modules/monitoring"
+
+  prefix            = var.prefix
+  alert_cpu_pct     = var.alert_cpu_pct
+  alert_5xx_per_min = var.alert_5xx_per_min
+}
