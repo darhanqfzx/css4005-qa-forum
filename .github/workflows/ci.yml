@@ -1,5 +1,4 @@
-# Starting point only: lint + tests. Extending it (build, security scans,
-# push to a registry, deploy, rollback) is part of your project.
+# Lint, tests, and Terraform fmt/validate. Image publish and deploy come later.
 name: ci
 
 on:
@@ -23,3 +22,17 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check . && ruff format --check .
       - run: pytest -q
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+        working-directory: deploy/terraform
+      - run: terraform validate
+        working-directory: deploy/terraform
