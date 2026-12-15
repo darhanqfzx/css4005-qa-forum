@@ -5,22 +5,32 @@ locals {
   }
 }
 
-resource "aws_s3_bucket" "this" {
+# The aws_s3_bucket resource always calls s3:GetBucketObjectLockConfiguration, which the
+# AWS Academy Learner Lab service control policy denies. The bucket itself is therefore
+# created and deleted with the AWS CLI; every setting below still uses the normal
+# aws_s3_bucket_* resources. On destroy the script also removes all object versions.
+resource "terraform_data" "bucket" {
   for_each = local.buckets
 
-  bucket        = each.value
-  force_destroy = true
+  input = {
+    name   = each.value
+    script = abspath("${path.module}/../../../scripts/s3-bucket.sh")
+  }
 
-  tags = {
-    Name    = each.value
-    Project = var.prefix
+  provisioner "local-exec" {
+    command = "${self.input.script} create ${self.input.name} ${var.prefix}"
+  }
+
+  provisioner "local-exec" {
+    when    = destroy
+    command = "${self.input.script} destroy ${self.input.name}"
   }
 }
 
 resource "aws_s3_bucket_versioning" "this" {
-  for_each = aws_s3_bucket.this
+  for_each = terraform_data.bucket
 
-  bucket = each.value.id
+  bucket = each.value.input.name
 
   versioning_configuration {
     status = "Enabled"
@@ -28,9 +38,9 @@ resource "aws_s3_bucket_versioning" "this" {
 }
 
 resource "aws_s3_bucket_public_access_block" "this" {
-  for_each = aws_s3_bucket.this
+  for_each = terraform_data.bucket
 
-  bucket = each.value.id
+  bucket = each.value.input.name
 
   block_public_acls       = true
   block_public_policy     = true
@@ -39,9 +49,9 @@ resource "aws_s3_bucket_public_access_block" "this" {
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
-  for_each = aws_s3_bucket.this
+  for_each = terraform_data.bucket
 
-  bucket = each.value.id
+  bucket = each.value.input.name
 
   rule {
     apply_server_side_encryption_by_default {
@@ -51,9 +61,9 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "this" {
-  for_each = aws_s3_bucket.this
+  for_each = terraform_data.bucket
 
-  bucket = each.value.id
+  bucket = each.value.input.name
 
   rule {
     id     = "${each.key}-retention"
