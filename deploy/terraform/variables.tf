@@ -159,3 +159,9 @@ variable "alarm_email" {
   type        = string
   default     = ""
 }
+
+variable "enable_dlm" {
+  description = "Hourly EBS snapshots via DLM. Set false if preflight says LabRole cannot be assumed by dlm.amazonaws.com."
+  type        = bool
+  default     = true
+}

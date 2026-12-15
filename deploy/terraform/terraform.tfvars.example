@@ -25,3 +25,4 @@ password_require_symbol = false
 
 enable_alb = true
 alarm_email = ""  # your e-mail; confirm the SNS subscription link you receive
+enable_dlm = true  # set false if scripts/preflight.sh reports that DLM cannot assume LabRole

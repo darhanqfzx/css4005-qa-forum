@@ -40,6 +40,7 @@ module "database" {
   instance_profile_name   = module.iam.instance_profile_name
   lab_role_arn            = module.iam.role_arn
   backups_bucket          = module.storage.backups_bucket_name
+  enable_dlm              = var.enable_dlm
   ssm_parameter_names     = module.iam.ssm_parameter_names
   backup_retention_days   = var.backup_retention_days
   rpo_minutes             = var.rpo_minutes
