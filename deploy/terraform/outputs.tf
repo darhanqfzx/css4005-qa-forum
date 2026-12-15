@@ -87,3 +87,8 @@ output "ssm_parameter_arns" {
   description = "SSM Parameter Store ARNs for generated secrets (no values)."
   value       = module.iam.ssm_parameter_arns
 }
+
+output "db_private_ips" {
+  description = "Private IPs of the MySQL primary/replica."
+  value       = module.database.private_ips
+}

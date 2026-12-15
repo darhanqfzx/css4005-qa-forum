@@ -1,12 +1,24 @@
-# TODO(database): export primary and replica instance ids and the EBS volume ids.
-# Do not output passwords.
+output "private_ips" {
+  description = "Fixed private IPs of the MySQL nodes."
+  value       = local.node_ip
+}
+
+output "primary_ip" {
+  value = local.node_ip["primary"]
+}
+
+output "instance_ids" {
+  value = { for k, i in aws_instance.mysql : k => i.id }
+}
+
+output "data_volume_ids" {
+  value = { for k, v in aws_ebs_volume.data : k => v.id }
+}
 
 output "rpo_minutes" {
-  description = "Stub echo of the recovery point objective."
-  value       = var.rpo_minutes
+  value = var.rpo_minutes
 }
 
 output "rto_minutes" {
-  description = "Stub echo of the recovery time objective."
-  value       = var.rto_minutes
+  value = var.rto_minutes
 }
