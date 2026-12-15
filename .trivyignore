@@ -1,0 +1,12 @@
+# Accepted findings. Every entry needs a reason. See docs/adr/0001-nat-gateway.md.
+
+# Egress 443/80 to 0.0.0.0/0 from private nodes through NAT: ECR, SSM, S3, CloudWatch, k3s and
+# package repositories. VPC endpoints for all of them cost more than the $15 budget.
+AVD-AWS-0104
+
+# ALB security group accepts 80/443 from the internet by design (public entry point).
+AVD-AWS-0107
+
+# Stateless NACL on the db subnets: ephemeral return traffic for outbound HTTPS (documented exception).
+AVD-AWS-0102
+AVD-AWS-0105

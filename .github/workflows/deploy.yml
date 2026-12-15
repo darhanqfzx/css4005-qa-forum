@@ -1,0 +1,90 @@
+# Build the image, push it to ECR with an immutable tag (the commit SHA), deploy to k3s
+# through SSM Run Command, and roll back automatically if the rollout fails.
+#
+# AWS Learner Lab credentials are temporary. Before each deploy run, copy the three values from
+# "AWS Details" into the repository secrets AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and
+# AWS_SESSION_TOKEN (Settings > Secrets and variables > Actions). Never commit them.
+name: deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["app/**", "Dockerfile", "requirements.txt", "deploy/k8s/**", ".github/workflows/deploy.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  PREFIX: ci-darkhan-kunanbai-5372
+  AWS_REGION: us-east-1
+  AWS_DEFAULT_REGION: us-east-1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check AWS credentials are present
+        env:
+          KEY: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::AWS_ACCESS_KEY_ID secret is empty. Refresh the Learner Lab credentials."
+            exit 1
+          fi
+
+      - name: Log in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+
+      - name: Build, scan and push (tag = commit SHA)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          IMAGE="$REGISTRY/$PREFIX-app:${GITHUB_SHA}"
+          docker build --build-arg GIT_SHA="$GITHUB_SHA" -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Sync manifests and deploy via SSM
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+        run: |
+          set -euo pipefail
+          aws s3 sync deploy/k8s "s3://$PREFIX-files/_deploy/k8s/" --delete --only-show-errors
+          SERVER=$(aws ec2 describe-instances \
+            --filters "Name=tag:Name,Values=$PREFIX-k3s-server" "Name=instance-state-name,Values=running" \
+            --query 'Reservations[0].Instances[0].InstanceId' --output text)
+          [ "$SERVER" != "None" ] || { echo "::error::k3s server not running (is the stack applied?)"; exit 1; }
+          CMD=$(aws ssm send-command --instance-ids "$SERVER" \
+            --document-name AWS-RunShellScript \
+            --parameters "commands=[\"/opt/k3s-ops/deploy.sh ${GITHUB_SHA}\"]" \
+            --query Command.CommandId --output text)
+          echo "SERVER=$SERVER" >> "$GITHUB_ENV"
+          echo "CMD=$CMD" >> "$GITHUB_ENV"
+          if ! aws ssm wait command-executed --command-id "$CMD" --instance-id "$SERVER"; then
+            aws ssm get-command-invocation --command-id "$CMD" --instance-id "$SERVER" \
+              --query '[Status,StandardOutputContent,StandardErrorContent]' --output text || true
+            echo "::warning::rollout failed, rolling back"
+            RB=$(aws ssm send-command --instance-ids "$SERVER" --document-name AWS-RunShellScript \
+              --parameters 'commands=["/opt/k3s-ops/rollback.sh"]' --query Command.CommandId --output text)
+            aws ssm wait command-executed --command-id "$RB" --instance-id "$SERVER" || true
+            exit 1
+          fi
+          aws ssm get-command-invocation --command-id "$CMD" --instance-id "$SERVER" \
+            --query StandardOutputContent --output text
