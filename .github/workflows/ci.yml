@@ -52,23 +52,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Trivy config scan (Terraform + Kubernetes + Dockerfile)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: config
-          scan-ref: .
-          severity: CRITICAL
-          exit-code: "1"
+      - name: Trivy config scan (Terraform + Kubernetes + Dockerfile), fail on CRITICAL
+        run: |
+          docker run --rm -v "$PWD:/src" aquasec/trivy:0.58.1 config \
+            --severity CRITICAL --exit-code 1 /src
 
   image-scan:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t app:ci .
-      - name: Trivy image scan (fail on CRITICAL)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: app:ci
-          severity: CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
+      - name: Trivy image scan, fail on CRITICAL
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 image \
+            --severity CRITICAL --ignore-unfixed --exit-code 1 app:ci
