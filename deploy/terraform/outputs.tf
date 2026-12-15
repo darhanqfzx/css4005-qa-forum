@@ -37,3 +37,33 @@ output "nat_gateway_id" {
   description = "NAT gateway id, or null when enable_nat is false."
   value       = module.network.nat_gateway_id
 }
+
+output "files_bucket_name" {
+  description = "Attachments S3 bucket name."
+  value       = module.storage.files_bucket_name
+}
+
+output "files_bucket_arn" {
+  description = "Attachments S3 bucket ARN."
+  value       = module.storage.files_bucket_arn
+}
+
+output "backups_bucket_name" {
+  description = "Database backups S3 bucket name."
+  value       = module.storage.backups_bucket_name
+}
+
+output "backups_bucket_arn" {
+  description = "Database backups S3 bucket ARN."
+  value       = module.storage.backups_bucket_arn
+}
+
+output "ecr_repository_url" {
+  description = "ECR repository URL for the app image."
+  value       = module.storage.ecr_repository_url
+}
+
+output "ecr_repository_arn" {
+  description = "ECR repository ARN for the app image."
+  value       = module.storage.ecr_repository_arn
+}
