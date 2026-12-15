@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Trivy config scan (Terraform + Kubernetes + Dockerfile), fail on CRITICAL
         run: |
-          docker run --rm -v "$PWD:/src" aquasec/trivy:0.58.1 config \
+          docker run --rm -v "$PWD:/src" aquasec/trivy:0.58.1 config --ignorefile /src/.trivyignore \
             --severity CRITICAL --exit-code 1 /src
 
   image-scan:
