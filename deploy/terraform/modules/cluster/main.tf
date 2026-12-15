@@ -18,6 +18,7 @@ locals {
     "DEPLOY_BUCKET=${var.deploy_bucket}",
     "DB_HOST=${var.db_host}",
     "APP_NAME=${var.app_name}",
+    "LOG_GROUP=/${var.prefix}/app",
     "AWS_REGION=${var.aws_region}",
     "AWS_DEFAULT_REGION=${var.aws_region}",
   ])
