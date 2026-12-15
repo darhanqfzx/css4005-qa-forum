@@ -68,4 +68,10 @@ module "monitoring" {
   prefix            = var.prefix
   alert_cpu_pct     = var.alert_cpu_pct
   alert_5xx_per_min = var.alert_5xx_per_min
+
+  agent_asg_name          = module.cluster.agent_asg_name
+  enable_alb              = var.enable_alb
+  alb_arn_suffix          = module.cluster.alb_arn_suffix
+  target_group_arn_suffix = module.cluster.target_group_arn_suffix
+  alarm_email             = var.alarm_email
 }

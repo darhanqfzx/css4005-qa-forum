@@ -24,3 +24,4 @@ password_min_length     = 16
 password_require_symbol = false
 
 enable_alb = true
+alarm_email = ""  # your e-mail; confirm the SNS subscription link you receive

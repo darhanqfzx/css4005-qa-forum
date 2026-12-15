@@ -102,3 +102,11 @@ output "k3s_server_instance_id" {
   description = "Use with: aws ssm start-session --target <id>"
   value       = module.cluster.server_instance_id
 }
+
+output "log_group_name" {
+  value = module.monitoring.log_group_name
+}
+
+output "dashboard_name" {
+  value = module.monitoring.dashboard_name
+}
