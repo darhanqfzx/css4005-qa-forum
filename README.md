@@ -1,3 +1,36 @@
+# qa-forum on k3s (CSS4005 final project)
+
+Q&A forum service (`title` = question, `description` = body) deployed on AWS Academy Learner Lab.
+**Student:** Darkhan Kunanbai. **Prefix:** `ci-darkhan-kunanbai-5372`. **VPC:** `10.102.0.0/16`.
+
+| Requirement | Choice |
+|---|---|
+| Traffic | `scheduled-peaks`: ASG scheduled actions + target tracking |
+| Cluster | k3s on autoscaled VMs: 1 server + agent ASG (min 2, 2 AZs), HPA CPU 60% |
+| Database | MySQL 8.4 self-hosted: primary + async replica (not RDS, not in k8s) |
+| RPO / RTO | 15 min (dumps to S3 every 10 min) / 30 min (promote or restore) |
+| Passwords | min length 16, symbol not required |
+| Alarms | CPU > 70%, 5xx > 20/min, plus unhealthy targets, p95, replication lag, disk |
+| Backups | 30-day retention (S3 lifecycle + DLM) |
+| Budget | $15 (see `docs/cost.md`) |
+
+Docs: [architecture](docs/architecture.md) | [runbook](docs/runbook.md) | [ADRs](docs/adr) | [IAM policy](docs/iam/README.md) | [cost](docs/cost.md) | [evidence checklist](docs/evidence-checklist.md)
+
+## Repository layout
+```
+app/                   FastAPI service (provided, extended with password policy and presigned downloads)
+deploy/terraform/      modules: network, storage, iam, database, cluster, monitoring
+deploy/k8s/            Deployment, Service, HPA, PDB, Fluent Bit (applied via SSM deploy)
+deploy/scripts/        db/ (MySQL setup, backup, restore, promote), k3s/ (bootstrap), preflight.sh
+.github/workflows/     ci.yml (tests, scans), deploy.yml (ECR push + rollout + rollback)
+```
+
+## How to deploy
+Follow [docs/runbook.md](docs/runbook.md): preflight, `terraform apply`, deploy workflow, drills, `terraform destroy`.
+Secrets live only in SSM Parameter Store; nothing sensitive is committed.
+
+---
+
 # campus-app — final project template
 
 > **CSS4005 Cloud Infrastructure Construction — Final Project template (Narxoz University).** Click **“Use this template”** to create your own public repo.
