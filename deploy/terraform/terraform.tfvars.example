@@ -11,7 +11,8 @@ app_subnet_cidrs    = ["10.102.10.0/24", "10.102.11.0/24"]
 db_subnet_cidrs     = ["10.102.20.0/24", "10.102.21.0/24"]
 
 # A NAT gateway is about $33/month. Leave this false except for a timed demo.
-enable_nat = false
+# Needed for the nodes to install packages/k3s and pull images. NAT costs ~$0.045/h: apply in a window, destroy after.
+enable_nat = true
 
 hpa_cpu_target          = 60
 alert_cpu_pct           = 70
@@ -21,3 +22,5 @@ rpo_minutes             = 15
 rto_minutes             = 30
 password_min_length     = 16
 password_require_symbol = false
+
+enable_alb = true
