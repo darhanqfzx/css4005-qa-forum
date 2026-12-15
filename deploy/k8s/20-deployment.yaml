@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qa-forum
+  namespace: app
+  labels: {app: qa-forum}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: qa-forum}
+  template:
+    metadata:
+      labels: {app: qa-forum}
+    spec:
+      imagePullSecrets:
+        - name: ecr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app: qa-forum}
+      containers:
+        - name: app
+          image: ${IMAGE}
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef: {name: app-config}
+          env:
+            - {name: DB_PASSWORD_FILE, value: /secrets/DB_PASSWORD}
+            - {name: SECRET_KEY_FILE, value: /secrets/SECRET_KEY}
+          volumeMounts:
+            - {name: secrets, mountPath: /secrets, readOnly: true}
+          readinessProbe:
+            httpGet: {path: /readyz, port: 8000}
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8000}
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+      volumes:
+        - name: secrets
+          secret:
+            secretName: app-secrets
+            defaultMode: 0440
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qa-forum
+  namespace: app
+spec:
+  type: NodePort
+  selector: {app: qa-forum}
+  ports:
+    - port: 80
+      targetPort: 8000
+      nodePort: 30080
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: qa-forum
+  namespace: app
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: qa-forum}
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 60}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: qa-forum
+  namespace: app
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: qa-forum}

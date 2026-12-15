@@ -147,3 +147,9 @@ variable "password_require_symbol" {
   type        = bool
   default     = false
 }
+
+variable "enable_alb" {
+  description = "Create the ALB. Keep false outside the demo window to save budget."
+  type        = bool
+  default     = true
+}

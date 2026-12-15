@@ -92,3 +92,13 @@ output "db_private_ips" {
   description = "Private IPs of the MySQL primary/replica."
   value       = module.database.private_ips
 }
+
+output "alb_dns_name" {
+  description = "Public entry point (HTTPS, self-signed)."
+  value       = module.cluster.alb_dns_name
+}
+
+output "k3s_server_instance_id" {
+  description = "Use with: aws ssm start-session --target <id>"
+  value       = module.cluster.server_instance_id
+}
