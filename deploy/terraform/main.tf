@@ -41,7 +41,8 @@ module "storage" {
 module "iam" {
   source = "./modules/iam"
 
-  prefix = var.prefix
+  prefix              = var.prefix
+  password_min_length = var.password_min_length
 }
 
 module "monitoring" {

@@ -67,3 +67,23 @@ output "ecr_repository_arn" {
   description = "ECR repository ARN for the app image."
   value       = module.storage.ecr_repository_arn
 }
+
+output "instance_profile_name" {
+  description = "Learner Lab IAM instance profile name."
+  value       = module.iam.instance_profile_name
+}
+
+output "role_arn" {
+  description = "Learner Lab IAM role ARN."
+  value       = module.iam.role_arn
+}
+
+output "ssm_parameter_names" {
+  description = "SSM Parameter Store names for generated secrets (no values)."
+  value       = module.iam.ssm_parameter_names
+}
+
+output "ssm_parameter_arns" {
+  description = "SSM Parameter Store ARNs for generated secrets (no values)."
+  value       = module.iam.ssm_parameter_arns
+}

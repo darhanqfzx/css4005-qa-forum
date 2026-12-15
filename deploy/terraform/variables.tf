@@ -137,8 +137,8 @@ variable "password_min_length" {
   default     = 16
 
   validation {
-    condition     = var.password_min_length >= 8 && var.password_min_length <= 128
-    error_message = "password_min_length must be between 8 and 128."
+    condition     = var.password_min_length >= 16 && var.password_min_length <= 128
+    error_message = "password_min_length must be between 16 and 128."
   }
 }
 
