@@ -1,0 +1,87 @@
+# Ships container logs to CloudWatch Logs using the node's instance role (LabRole).
+# The app already logs JSON with a request_id, so Logs Insights can filter on it directly.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: logging
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fluent-bit-config
+  namespace: logging
+data:
+  fluent-bit.conf: |
+    [SERVICE]
+        Flush        5
+        Log_Level    info
+        Parsers_File parsers.conf
+
+    [INPUT]
+        Name              tail
+        Path              /var/log/containers/qa-forum-*_app_*.log
+        Parser            cri
+        Tag               app.*
+        DB                /var/fluent-bit/state/flb.db
+        Mem_Buf_Limit     10MB
+        Skip_Long_Lines   On
+        Refresh_Interval  10
+
+    [FILTER]
+        Name         parser
+        Match        app.*
+        Key_Name     log
+        Parser       app_json
+        Reserve_Data On
+
+    [OUTPUT]
+        Name              cloudwatch_logs
+        Match             app.*
+        region            ${AWS_REGION}
+        log_group_name    ${LOG_GROUP}
+        log_stream_prefix pod-
+        auto_create_group Off
+  parsers.conf: |
+    [PARSER]
+        Name        cri
+        Format      regex
+        Regex       ^(?<time>[^ ]+) (?<stream>stdout|stderr) (?<logtag>[^ ]*) (?<log>.*)$
+        Time_Key    time
+        Time_Format %Y-%m-%dT%H:%M:%S.%L%z
+
+    [PARSER]
+        Name   app_json
+        Format json
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: fluent-bit
+  namespace: logging
+spec:
+  selector:
+    matchLabels: {app: fluent-bit}
+  template:
+    metadata:
+      labels: {app: fluent-bit}
+    spec:
+      containers:
+        - name: fluent-bit
+          image: public.ecr.aws/aws-observability/aws-for-fluent-bit:2.32.5
+          env:
+            - {name: AWS_REGION, value: "${AWS_REGION}"}
+          resources:
+            requests: {cpu: 20m, memory: 50Mi}
+            limits: {cpu: 100m, memory: 150Mi}
+          volumeMounts:
+            - {name: config, mountPath: /fluent-bit/etc/fluent-bit.conf, subPath: fluent-bit.conf}
+            - {name: config, mountPath: /fluent-bit/etc/parsers.conf, subPath: parsers.conf}
+            - {name: varlog, mountPath: /var/log, readOnly: true}
+            - {name: state, mountPath: /var/fluent-bit/state}
+      volumes:
+        - name: config
+          configMap: {name: fluent-bit-config}
+        - name: varlog
+          hostPath: {path: /var/log}
+        - name: state
+          hostPath: {path: /var/fluent-bit/state, type: DirectoryOrCreate}

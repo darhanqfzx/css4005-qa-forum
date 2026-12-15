@@ -46,11 +46,11 @@ set -euo pipefail
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 TAG=${1:?image tag required}
 export IMAGE="${ECR_URL}:${TAG}" DB_HOST AWS_REGION APP_NAME
-export FILES_BUCKET="$DEPLOY_BUCKET"
+export FILES_BUCKET="$DEPLOY_BUCKET" LOG_GROUP
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 aws s3 sync "s3://${DEPLOY_BUCKET}/_deploy/k8s/" "$W/" --only-show-errors
 /opt/k3s-ops/sync-secrets.sh
-for f in "$W"/*.yaml; do envsubst '${IMAGE} ${DB_HOST} ${AWS_REGION} ${APP_NAME} ${FILES_BUCKET}' < "$f" | kubectl apply -f -; done
+for f in "$W"/*.yaml; do envsubst '${IMAGE} ${DB_HOST} ${AWS_REGION} ${APP_NAME} ${FILES_BUCKET} ${LOG_GROUP}' < "$f" | kubectl apply -f -; done
 kubectl -n app rollout status deployment/qa-forum --timeout=300s
 EOS
 cat > /opt/k3s-ops/rollback.sh <<'EOS'
