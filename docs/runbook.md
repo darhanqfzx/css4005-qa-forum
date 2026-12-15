@@ -8,6 +8,9 @@ Credentials are temporary. Never paste them into chat or git.
    (copy from "AWS Details"; they exist only in that shell).
 3. `cd deploy/terraform && cp terraform.tfvars.example terraform.tfvars` and set `alarm_email`.
 
+## Preflight
+`../scripts/preflight.sh` from deploy/terraform: read-only checks of credentials, LabRole, leftovers and gitignore.
+
 ## Apply (screenshot each step with the prefix visible)
 ```
 terraform init

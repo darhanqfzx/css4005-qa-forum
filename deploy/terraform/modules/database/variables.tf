@@ -94,3 +94,9 @@ check "backup_interval_meets_rpo" {
     error_message = "backup_interval_min must be smaller than rpo_minutes."
   }
 }
+
+variable "enable_dlm" {
+  description = "Create the DLM snapshot policy. Needs a role DLM can assume (LabRole may not allow it)."
+  type        = bool
+  default     = true
+}

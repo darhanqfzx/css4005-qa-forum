@@ -110,6 +110,7 @@ resource "aws_volume_attachment" "data" {
 # Hourly is DLM's minimum, so this alone cannot meet a 15-minute RPO; the 10-minute
 # logical dumps in S3 do (see ADR on RPO).
 resource "aws_dlm_lifecycle_policy" "mysql" {
+  count              = var.enable_dlm ? 1 : 0
   description        = "${var.prefix} MySQL data disk snapshots"
   execution_role_arn = var.lab_role_arn
   state              = "ENABLED"
