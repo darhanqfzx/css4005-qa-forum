@@ -117,9 +117,24 @@ if [ "$ROLE" = primary ]; then
       echo "GRANT REPLICATION SLAVE ON *.* TO 'repl'@'$pat';"
     done
   } | mysql
+
+  log "primary: creating the application schema (owned by admin, app_rw has no DDL)"
+  mysql "$DB_NAME" <<'SCHEMA'
+CREATE TABLE IF NOT EXISTS items (
+  id INT NOT NULL AUTO_INCREMENT,
+  title VARCHAR(200) NOT NULL,
+  description TEXT NOT NULL,
+  created_at DATETIME NOT NULL,
+  attachment_key VARCHAR(300) NULL,
+  attachment_name VARCHAR(200) NULL,
+  attachment_type VARCHAR(100) NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+SCHEMA
 else
   log "replica: waiting for the primary at $PRIMARY_IP"
-  retry 120 env MYSQL_PWD="$REPL_PW" mysql -h "$PRIMARY_IP" -u repl -e 'SELECT 1'
+  # --no-defaults: /root/.my.cnf (root password) would otherwise override MYSQL_PWD for user repl.
+  retry 120 env MYSQL_PWD="$REPL_PW" mysql --no-defaults -h "$PRIMARY_IP" -u repl -e 'SELECT 1'
   mysql <<SQL
 CHANGE REPLICATION SOURCE TO SOURCE_HOST='$PRIMARY_IP', SOURCE_USER='repl', SOURCE_PASSWORD='$REPL_PW', SOURCE_AUTO_POSITION=1, SOURCE_SSL=1, GET_SOURCE_PUBLIC_KEY=1;
 START REPLICA;
