@@ -111,7 +111,7 @@ resource "aws_autoscaling_group" "agents" {
   desired_capacity          = var.agent_min
   vpc_zone_identifier       = var.app_subnet_ids
   health_check_type         = var.enable_alb ? "ELB" : "EC2"
-  health_check_grace_period = 420
+  health_check_grace_period = 900
   target_group_arns         = var.enable_alb ? [aws_lb_target_group.app[0].arn] : []
   wait_for_capacity_timeout = "0"
 
