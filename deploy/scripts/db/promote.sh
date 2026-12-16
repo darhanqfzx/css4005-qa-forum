@@ -1,6 +1,8 @@
 #!/bin/bash
 # Failover: promote THIS replica to primary after the old primary is lost.
 set -euo pipefail
+# systemd units start without HOME, so the client would not read /root/.my.cnf
+export HOME=/root
 # shellcheck disable=SC1091
 . /etc/db/node.env
 [ "$ROLE" = replica ] || { echo "run on the replica" >&2; exit 1; }
