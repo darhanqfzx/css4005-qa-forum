@@ -105,12 +105,14 @@ resource "aws_launch_template" "agent" {
 }
 
 resource "aws_autoscaling_group" "agents" {
-  name                      = "${var.prefix}-k3s-agents"
-  min_size                  = var.agent_min
-  max_size                  = var.agent_max
-  desired_capacity          = var.agent_min
-  vpc_zone_identifier       = var.app_subnet_ids
-  health_check_type         = var.enable_alb ? "ELB" : "EC2"
+  name                = "${var.prefix}-k3s-agents"
+  min_size            = var.agent_min
+  max_size            = var.agent_max
+  desired_capacity    = var.agent_min
+  vpc_zone_identifier = var.app_subnet_ids
+  # EC2 checks only: the ALB health check includes /readyz, which fails whenever the database is down.
+  # With ELB checks the ASG then terminated healthy nodes during a DB failover (drill of 2026-12-16).
+  health_check_type         = "EC2"
   health_check_grace_period = 900
   target_group_arns         = var.enable_alb ? [aws_lb_target_group.app[0].arn] : []
   wait_for_capacity_timeout = "0"
