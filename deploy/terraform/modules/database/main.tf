@@ -23,7 +23,7 @@ locals {
   app_hosts        = join(" ", values(local.to_mysql_pattern))
   db_hosts         = join(" ", [for c in var.db_subnet_cidrs : "${join(".", slice(split(".", cidrhost(c, 0)), 0, 3))}.%"])
 
-  scripts = ["setup-mysql.sh", "backup.sh", "healthcheck.sh", "restore.sh", "promote.sh"]
+  scripts = ["setup-mysql.sh", "backup.sh", "healthcheck.sh", "restore.sh", "promote.sh", "snapshot.sh"]
 }
 
 resource "aws_ebs_volume" "data" {
@@ -80,6 +80,7 @@ resource "aws_instance" "mysql" {
       "RPO_MINUTES=${var.rpo_minutes}",
       "RTO_MINUTES=${var.rto_minutes}",
       "BACKUP_INTERVAL_MIN=${var.backup_interval_min}",
+      "SNAPSHOT_RETENTION_DAYS=${var.backup_retention_days}",
       "PARAM_ADMIN=${var.ssm_parameter_names["db_admin"]}",
       "PARAM_APP_RW=${var.ssm_parameter_names["db_app_rw"]}",
       "PARAM_APP_RO=${var.ssm_parameter_names["db_app_ro"]}",
@@ -106,9 +107,10 @@ resource "aws_volume_attachment" "data" {
   instance_id = aws_instance.mysql[each.key].id
 }
 
-# EBS snapshots of the data disks, retained for backup_retention_days.
-# Hourly is DLM's minimum, so this alone cannot meet a 15-minute RPO; the 10-minute
-# logical dumps in S3 do (see ADR on RPO).
+# EBS snapshots of the data disks, retained for backup_retention_days. The default path is
+# the snapshot.sh systemd timer on each DB node (DLM cannot be used with the Learner Lab
+# LabRole). Optional DLM policy below stays off unless the role allows it. Snapshots alone
+# cannot meet a 15-minute RPO; the 10-minute logical dumps in S3 do (see ADR on RPO).
 resource "aws_dlm_lifecycle_policy" "mysql" {
   count              = var.enable_dlm ? 1 : 0
   description        = "${var.prefix} MySQL data disk snapshots"

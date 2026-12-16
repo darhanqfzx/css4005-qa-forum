@@ -163,9 +163,11 @@ WantedBy=timers.target
 EOF
 }
 unit mysql-backup "Logical MySQL backup to S3 (RPO $RPO_MINUTES min)" "*:0/$BACKUP_INTERVAL_MIN" /opt/db-ops/backup.sh
+unit db-snapshot "EBS snapshot of the MySQL data disk (${SNAPSHOT_RETENTION_DAYS} d retention)" "*-*-* 00/6:17:00" /opt/db-ops/snapshot.sh
 unit db-healthcheck "MySQL health check and CloudWatch metrics" "minutely" "/opt/db-ops/healthcheck.sh --push"
 systemctl daemon-reload
 systemctl enable --now db-healthcheck.timer
+systemctl enable --now db-snapshot.timer
 if [ "$ROLE" = primary ]; then
   systemctl enable --now mysql-backup.timer
 fi

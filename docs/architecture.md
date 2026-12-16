@@ -21,7 +21,7 @@ flowchart TB
     R
   end
   P -->|dump every 10 min| S3B[(S3 backups, 30 d)]
-  P -->|hourly snapshots, DLM| EBS[(EBS snapshots, 30 d)]
+  P -->|snapshots every 6 h, timer| EBS[(EBS snapshots, 30 d)]
   A1 & A2 -->|Fluent Bit| CW[CloudWatch Logs and alarms]
   GH[GitHub Actions] -->|image tag = SHA| ECR[(ECR immutable)]
   GH -->|SSM Run Command| S
