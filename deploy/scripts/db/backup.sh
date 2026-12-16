@@ -2,6 +2,8 @@
 # Logical backup of the application database to S3 (every BACKUP_INTERVAL_MIN minutes).
 # Runs on the primary only. Credentials come from /root/.my.cnf (0600), never from argv.
 set -euo pipefail
+# systemd units start without HOME, so the client would not read /root/.my.cnf
+export HOME=/root
 # shellcheck disable=SC1091
 . /etc/db/node.env
 TS=$(date -u +%Y%m%dT%H%M%SZ)

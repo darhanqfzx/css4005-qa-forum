@@ -2,6 +2,8 @@
 # Restore the newest (or a named) logical backup from S3 into THIS node. Used in the DR drill.
 # Usage: restore.sh [object-name]   (run as root on a primary or a freshly built node)
 set -euo pipefail
+# systemd units start without HOME, so the client would not read /root/.my.cnf
+export HOME=/root
 # shellcheck disable=SC1091
 . /etc/db/node.env
 KEY=${1:-$(aws s3 ls "s3://${BACKUP_BUCKET}/mysql/" | sort | tail -1 | awk '{print $4}')}

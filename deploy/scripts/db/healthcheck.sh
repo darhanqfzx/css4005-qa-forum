@@ -2,6 +2,8 @@
 # Health check for a MySQL node. Exit code 0 = healthy. With --push, also publishes
 # CloudWatch metrics (namespace <prefix>/db) for alarms: ReplicationLagSeconds, DiskUsedPercent.
 set -euo pipefail
+# systemd units start without HOME, so the client would not read /root/.my.cnf
+export HOME=/root
 # shellcheck disable=SC1091
 . /etc/db/node.env
 PUSH=${1:-}
