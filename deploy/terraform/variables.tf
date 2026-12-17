@@ -161,7 +161,7 @@ variable "alarm_email" {
 }
 
 variable "enable_dlm" {
-  description = "Hourly EBS snapshots via DLM. Set false if preflight says LabRole cannot be assumed by dlm.amazonaws.com."
+  description = "Optional DLM snapshot policy. Off by default: the Learner Lab LabRole cannot be assumed by dlm.amazonaws.com, so snapshot.sh on the DB nodes does the job."
   type        = bool
-  default     = true
+  default     = false
 }

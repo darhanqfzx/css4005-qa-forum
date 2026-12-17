@@ -11,7 +11,7 @@ Q&A forum service (`title` = question, `description` = body) deployed on AWS Aca
 | RPO / RTO | 15 min (dumps to S3 every 10 min) / 30 min (promote or restore) |
 | Passwords | min length 16, symbol not required |
 | Alarms | CPU > 70%, 5xx > 20/min, plus unhealthy targets, p95, replication lag, disk |
-| Backups | 30-day retention (S3 lifecycle + DLM) |
+| Backups | 30-day retention (S3 lifecycle + EBS snapshots from a systemd timer) |
 | Budget | $15 (see `docs/cost.md`) |
 
 Docs: [architecture](docs/architecture.md) | [runbook](docs/runbook.md) | [ADRs](docs/adr) | [IAM policy](docs/iam/README.md) | [cost](docs/cost.md) | [evidence checklist](docs/evidence-checklist.md)
